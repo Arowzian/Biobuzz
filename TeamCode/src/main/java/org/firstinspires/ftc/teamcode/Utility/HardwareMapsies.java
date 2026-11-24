@@ -4,6 +4,7 @@ import com.qualcomm.hardware.bosch.BNO055IMU;
 import com.qualcomm.hardware.bosch.JustLoggingAccelerationIntegrator;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -32,7 +33,7 @@ public class HardwareMapsies {
     public DcMotor BL;
     public DcMotor BR;
 
-    public DcMotor launchingMotor;
+    public DcMotorEx launchingMotor;
     public DcMotor intakeMotor;
 
     public Servo holdServo;
@@ -96,7 +97,7 @@ public class HardwareMapsies {
         holdServo = i.get(Servo.class, "holdServo");
         flowerServo = i.get(Servo.class, "flowerServo");
 
-        launchingMotor = initMotor("launchingMotor", false, DcMotor.ZeroPowerBehavior.BRAKE, DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        launchingMotor = initMotorEx("launchingMotor", false, DcMotorEx.ZeroPowerBehavior.BRAKE, DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor = initMotor("intakeMotor", false, DcMotor.ZeroPowerBehavior.BRAKE, DcMotor.RunMode.RUN_USING_ENCODER);
 
 //        launcher = initMotor("launcher", false, DcMotor.ZeroPowerBehavior.BRAKE, DcMotor.RunMode.RUN_USING_ENCODER);
@@ -110,6 +111,21 @@ public class HardwareMapsies {
 
     public DcMotor initMotor(String name, boolean isReverse, DcMotor.ZeroPowerBehavior zeroPowerBehavior, DcMotor.RunMode runMode) {
         DcMotor motor = hardwareMap.get(DcMotor.class, name);
+        if (isReverse) {
+            motor.setDirection(DcMotor.Direction.REVERSE);
+        } else {
+            motor.setDirection(DcMotor.Direction.FORWARD);
+        }
+
+        motor.setPower(0.0);
+        motor.setZeroPowerBehavior(zeroPowerBehavior);
+        motor.setMode(runMode);
+
+        return motor;
+    }
+
+    public DcMotorEx initMotorEx(String name, boolean isReverse, DcMotor.ZeroPowerBehavior zeroPowerBehavior, DcMotor.RunMode runMode) {
+        DcMotorEx motor = hardwareMap.get(DcMotorEx.class, name);
         if (isReverse) {
             motor.setDirection(DcMotor.Direction.REVERSE);
         } else {

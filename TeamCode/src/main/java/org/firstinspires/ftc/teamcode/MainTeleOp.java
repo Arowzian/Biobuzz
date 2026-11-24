@@ -14,6 +14,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.CameraCompatibilityManager;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Utility.HardwareMapsies;
 import org.firstinspires.ftc.teamcode.Utility.PIDController;
@@ -41,7 +42,8 @@ public class MainTeleOp extends OpMode {
     Logger dataLogger;
 
     double holdServoSign = 1;
-    double fValue = 0.8;
+    double fValue = 0.89;
+    int holdFrames = 0;
 
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
@@ -54,7 +56,7 @@ public class MainTeleOp extends OpMode {
     private VoltageSensor voltageSensor;
     double frame = 0;
 
-    PIDController rotationPID = new PIDController(1.2, 0, 0.05);
+    PIDController rotationPID = new PIDController(1.3, 0, 0.05);
     PIDFController launchingPIDF = new PIDFController(0,0,0, fValue);
 
     double previousRotation;
@@ -62,7 +64,7 @@ public class MainTeleOp extends OpMode {
     double previousLaunchingPosition;
     ElapsedTime timer;
     ElapsedTime intakeTimer;
-    double[] prevVelocity = new double[30];
+    double[] prevVelocity = new double[50];
     boolean firstFrame = true;
     boolean flowerServoUp = true;
     double voltage;
@@ -113,7 +115,7 @@ public class MainTeleOp extends OpMode {
     @Override
     public void start() {
         voltage = voltageSensor.getVoltage();
-        fValue = 0.8 - voltage / 12.38 + 1;
+        fValue = 1.9 - voltage / 12.8;
         launchingPIDF.setFeedforward(fValue);
     }
 
@@ -146,7 +148,7 @@ public class MainTeleOp extends OpMode {
         double heading = robot.pinpoint.getHeading(AngleUnit.RADIANS);
 
         // Runs if any input is detected on rightStickX.
-        if(Math.abs(rightStickX) > 0){
+        if(Math.abs(rightStickX) > 0.05){
             manualRotation = true; // For use in next section (Potentially unnecessary?!?!?), not worth testing
             target = heading; // Potentially unnecessary, keeping for now because it's not worth testing
             changeDirection = Math.signum(heading - previousRotation); // Stores the direction of rotation (CW/CCW) in changeDirection
@@ -168,7 +170,7 @@ public class MainTeleOp extends OpMode {
         timer.reset(); // Resets the timer back to 0 for use in the next tick
 
         // Change in the number of encoder counts
-        double deltaEncoder = (robot.launchingMotor.getCurrentPosition() - previousLaunchingPosition);
+        double deltaEncoder = (launchingMotorPosition - previousLaunchingPosition);
 
         // Calculate the RPM (experts debate the level of accuracy, but Sun Tzu told it's spot on soooooo)
         double robotVelocity = (deltaEncoder / 8192) / (elapsedTime / 60);
@@ -199,9 +201,9 @@ public class MainTeleOp extends OpMode {
             avg /= prevVelocity.length;
         }
 
-        if(Math.abs(avg - 1400) < 75){
+        if(Math.abs(avg - 700) < 40){
             intakeTimer.reset();
-            intakePower = -0.8;
+//            intakePower = -0.8;
             robot.holdServo.setPosition(config.getTopServoPos());
         }
 
@@ -238,7 +240,7 @@ public class MainTeleOp extends OpMode {
             frame++;
 
             // If it's either the first frame, or frame % 25 == 0
-            if(firstFrame || frame > 25){
+            if(firstFrame || frame > 15){
                 frame = 0; // Reset
                 // Get list of detections from AprilTag Processor
                 List<AprilTagDetection> currentDetections = aprilTag.getDetections();
@@ -249,9 +251,10 @@ public class MainTeleOp extends OpMode {
                     if (detection instanceof AprilTagSingleDetection)
                     {
                         //TODO: Make stuff for handling single instances
-                        gamepad1.rumble(200);
-                        firstFrame = false;
-                        target = Math.toRadians(detection.ftcPose.bearing) + heading;
+                        // For now, we're just gonna not use this
+//                        gamepad1.rumble(200);
+//                        firstFrame = false;
+//                        target = Math.toRadians(detection.ftcPose.bearing) + heading;
                     } else {
                         gamepad1.rumble(200);
                         firstFrame = false;
@@ -266,12 +269,21 @@ public class MainTeleOp extends OpMode {
             // Lift the Top Servo
             robot.holdServo.setPosition(config.getTopServoPos());
         } else {
-            // Set launching motor power to 0
-            robot.launchingMotor.setPower(0);
+            if(gamepad1.left_trigger > 0){
+                // Set launching motor power to 0
+                robot.launchingMotor.setPower(0.5);
+                robot.holdServo.setPosition(config.getTopServoPos());
+            } else {
+                // Set launching motor power to 0
+                robot.launchingMotor.setPower(0);
+                robot.holdServo.setPosition(config.getRestingServoPos());
+            }
             // Move servo back to resting position
-            robot.holdServo.setPosition(config.getRestingServoPos());
             firstFrame = true;
         }
+
+//        gamepad1.setLedColor( 0, 255,  0,  100);
+
 
 
         // Set the target of the rotational PID loop to the target we have calculated
@@ -302,6 +314,7 @@ public class MainTeleOp extends OpMode {
 
         // Set the power of the intake motor
         robot.intakeMotor.setPower(intakePower);
+        dashboardTelemetry.addData("Motor Current", robot.launchingMotor.getCurrent(CurrentUnit.AMPS));
 
         // Store previous values for use in change calculations
         previousRotation = heading;

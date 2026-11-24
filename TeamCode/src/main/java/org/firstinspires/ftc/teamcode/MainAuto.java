@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.Utility.HardwareMapsies;
 import org.firstinspires.ftc.teamcode.Utility.PIDFController;
 import org.firstinspires.ftc.teamcode.PedroPathing.Constants;
 
-@Autonomous(name="Main Auto", group="TeleOp")
+@Autonomous(name="Main Auto", group="Auto")
 public class MainAuto extends OpMode {
 
     // PedroPathing follower
@@ -40,7 +40,7 @@ public class MainAuto extends OpMode {
     private final Pose shootingPose = poseFactory.of(28, 28, 43);
     private final Pose intake1 = poseFactory.of(60, 19.1, 270);
     private final Pose intake2 = poseFactory.of(60, 14, 270);
-    private final Pose controlPoseIntake1 = poseFactory.of(60, 60, 0); // Control point for some curves
+    private final Pose controlPoseIntake1 = poseFactory.of(60, 50, 0); // Control point for some curves
     private final Pose finalPosition = poseFactory.of(11, 98.13, 0);
 
     ///////////////////////////////////////
@@ -134,22 +134,22 @@ public class MainAuto extends OpMode {
     HardwareMapsies robot = new HardwareMapsies();
 
     /// Feedforward value
-    double fValue = 0.8;
+    double fValue = 0.9;
     ///  PIDF
     PIDFController launchingPIDF = new PIDFController(0,0,0, fValue);
     /// Stores previous velocities
     double[] prevVelocity = new double[30];
     /// FTC Dashboard
-    FtcDashboard dashboard;
-    Telemetry dashboardTelemetry;
+//    FtcDashboard dashboard;
+//    Telemetry dashboardTelemetry;
 
     @Override
     public void init() {
         Scheduler.reset(); // IVY scheduler
 
         // FTC Dashboard
-        dashboard = FtcDashboard.getInstance();
-        dashboardTelemetry = dashboard.getTelemetry();
+//        dashboard = FtcDashboard.getInstance();
+//        dashboardTelemetry = dashboard.getTelemetry();
 
         // Pedropathing Follower
         follower = Constants.create(hardwareMap);
@@ -176,7 +176,7 @@ public class MainAuto extends OpMode {
     public void start() {
         voltage = voltageSensor.getVoltage(); // Store initial voltage value
         // TODO: tune this PIDF loop!
-        launchingPIDF.setFeedforward(0.8 - voltage / 12.5 + 1); // Simple equation to properly adjust feedforward value to taste
+        launchingPIDF.setFeedforward(1.9 - voltage / 12.8); // Simple equation to properly adjust feedforward value to taste
         schedule(autoRoutine()); // Schedule the full routine
     }
 
@@ -193,17 +193,17 @@ public class MainAuto extends OpMode {
         robot.holdServo.setPosition(servoPosition);
 
         // Dashboard telemetry
-        dashboardTelemetry.addData("X", follower.pose().x());
-        dashboardTelemetry.addData("Y", follower.pose().y());
-        dashboardTelemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
-        dashboardTelemetry.addData("State", follower.mode());
-        dashboardTelemetry.addData("", follower.closestPose());
-        dashboardTelemetry.addData("Completion", follower.completion());
-        dashboardTelemetry.addData("voltage", voltage);
+//        dashboardTelemetry.addData("X", follower.pose().x());
+//        dashboardTelemetry.addData("Y", follower.pose().y());
+//        dashboardTelemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
+//        dashboardTelemetry.addData("State", follower.mode());
+//        dashboardTelemetry.addData("", follower.closestPose());
+//        dashboardTelemetry.addData("Completion", follower.completion());
+//        dashboardTelemetry.addData("voltage", voltage);
+//
+//        dashboardTelemetry.addData("state", Scheduler.isScheduled(shootingRoutine));
 
-        dashboardTelemetry.addData("state", Scheduler.isScheduled(shootingRoutine));
-
-        dashboardTelemetry.update();
+//        dashboardTelemetry.update();
 
     }
 
@@ -221,8 +221,8 @@ public class MainAuto extends OpMode {
         // RPM of the motor
         double robotVelocity = (deltaEncoder / 8192) / (elapsedTime / 60);
 
-        dashboardTelemetry.addData("deltaEncoder", deltaEncoder);
-        dashboardTelemetry.addData("robotVelocity", robotVelocity);
+//        dashboardTelemetry.addData("deltaEncoder", deltaEncoder);
+//        dashboardTelemetry.addData("robotVelocity", robotVelocity);
 
         // SEE TELEOP for how this works
         double tot = 0;
@@ -233,8 +233,8 @@ public class MainAuto extends OpMode {
         }
         servoPosition = 1;
 
-        dashboardTelemetry.addData("tot", tot);
-
+//        dashboardTelemetry.addData("tot", tot);
+//
         double avg = tot / (prevVelocity.length - 1);
         if(robotVelocity - avg < 850){
             prevVelocity[prevVelocity.length - 1] = robotVelocity;
@@ -242,8 +242,9 @@ public class MainAuto extends OpMode {
             avg += robotVelocity;
             avg /= prevVelocity.length;
         }
+        telemetry.addData("Avg", avg);
 
-        dashboardTelemetry.addData("Avg",  avg);
+//        dashboardTelemetry.addData("Avg",  avg);
 
         // summation of the deviation from the average RPMs
         double deviation = 0;
@@ -252,7 +253,7 @@ public class MainAuto extends OpMode {
         }
 
         // If the avg is high enough, shoot
-        if(Math.abs(avg - 2425) < 110){
+        if(Math.abs(avg - 700) < 110){
             if(!timeStart){
                 timer2.reset();
                 timeStart = true;
@@ -262,9 +263,9 @@ public class MainAuto extends OpMode {
         previousLaunchingPosition = robot.launchingMotor.getCurrentPosition();
         launchingPIDF.setTarget(0.95);
         launchingPower = -launchingPIDF.calculate(0);
-        dashboardTelemetry.addData("deviation", deviation);
+//        dashboardTelemetry.addData("deviation", deviation);
         // If we detect the pollen has been launched, or if enough time has elapsed, move on
-        if(deviation < -600 || (timeStart && timer2.seconds() > 4)) {
+        if(deviation < -500 || (timeStart && timer2.seconds() > 4)) {
             shot = true;
         }
     }

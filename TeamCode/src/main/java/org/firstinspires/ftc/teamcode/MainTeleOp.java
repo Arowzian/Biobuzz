@@ -115,7 +115,7 @@ public class MainTeleOp extends OpMode {
     @Override
     public void start() {
         voltage = voltageSensor.getVoltage();
-        fValue = 1.9 - voltage / 12.8;
+        fValue = 1.85 - voltage / 12.8;
         launchingPIDF.setFeedforward(fValue);
     }
 
@@ -201,9 +201,9 @@ public class MainTeleOp extends OpMode {
             avg /= prevVelocity.length;
         }
 
-        if(Math.abs(avg - 700) < 40){
+        if(Math.abs(avg - 400) < 40){
             intakeTimer.reset();
-//            intakePower = -0.8;
+            intakePower = -0.8;
             robot.holdServo.setPosition(config.getTopServoPos());
         }
 
@@ -300,7 +300,7 @@ public class MainTeleOp extends OpMode {
         robot.FL.setPower(ly - lx - rightStickX - pidPower);
         robot.FR.setPower(ly + lx + rightStickX + pidPower);
         robot.BL.setPower(ly + lx - rightStickX - pidPower);
-        robot.BR.setPower(ly - lx + rightStickX - pidPower);
+        robot.BR.setPower(ly - lx + rightStickX + pidPower);
 
         dashboardTelemetry.addData("avg", avg);
 

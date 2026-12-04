@@ -140,16 +140,16 @@ public class MainAuto extends OpMode {
     /// Stores previous velocities
     double[] prevVelocity = new double[30];
     /// FTC Dashboard
-//    FtcDashboard dashboard;
-//    Telemetry dashboardTelemetry;
+    FtcDashboard dashboard;
+    Telemetry dashboardTelemetry;
 
     @Override
     public void init() {
         Scheduler.reset(); // IVY scheduler
 
         // FTC Dashboard
-//        dashboard = FtcDashboard.getInstance();
-//        dashboardTelemetry = dashboard.getTelemetry();
+        dashboard = FtcDashboard.getInstance();
+        dashboardTelemetry = dashboard.getTelemetry();
 
         // Pedropathing Follower
         follower = Constants.create(hardwareMap);
@@ -203,7 +203,7 @@ public class MainAuto extends OpMode {
 //
 //        dashboardTelemetry.addData("state", Scheduler.isScheduled(shootingRoutine));
 
-//        dashboardTelemetry.update();
+        dashboardTelemetry.update();
 
     }
 
@@ -213,8 +213,6 @@ public class MainAuto extends OpMode {
         // See the time elapsed since the last tick
         double elapsedTime = timer.seconds();
         timer.reset();
-
-        intakePower = 0;
 
         // Change in encoder counts
         double deltaEncoder = (robot.launchingMotor.getCurrentPosition() - previousLaunchingPosition);
@@ -244,7 +242,7 @@ public class MainAuto extends OpMode {
         }
         telemetry.addData("Avg", avg);
 
-//        dashboardTelemetry.addData("Avg",  avg);
+        dashboardTelemetry.addData("Avg",  avg);
 
         // summation of the deviation from the average RPMs
         double deviation = 0;
@@ -253,19 +251,24 @@ public class MainAuto extends OpMode {
         }
 
         // If the avg is high enough, shoot
-        if(Math.abs(avg - 700) < 110){
+        if(Math.abs(avg - 2400) < 50){
             if(!timeStart){
                 timer2.reset();
                 timeStart = true;
             }
+        }
+
+        if(timer2.seconds() < 3){
             intakePower = -0.8;
+        } else {
+            intakePower = 0;
         }
         previousLaunchingPosition = robot.launchingMotor.getCurrentPosition();
         launchingPIDF.setTarget(0.95);
         launchingPower = -launchingPIDF.calculate(0);
 //        dashboardTelemetry.addData("deviation", deviation);
         // If we detect the pollen has been launched, or if enough time has elapsed, move on
-        if(deviation < -500 || (timeStart && timer2.seconds() > 4)) {
+        if(deviation < -500 || (timeStart && timer2.seconds() > 3)) {
             shot = true;
         }
     }

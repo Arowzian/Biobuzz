@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -10,11 +8,9 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.CameraCompatibilityManager;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Utility.HardwareMapsies;
 import org.firstinspires.ftc.teamcode.Utility.PIDController;
@@ -28,14 +24,15 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import java.util.List;
 import java.util.logging.Logger;
 
-@TeleOp(name="TeleOp", group="TeleOp")
-public class MainTeleOp extends OpMode {
+@TeleOp(name="BlueTeleOp", group="TeleOp")
+public class BlueTeleOp extends OpMode {
 
     HardwareMapsies robot = new HardwareMapsies();
     MainTeleOpConfig config = new MainTeleOpConfig();
+    boolean blue = true;
 
-    FtcDashboard dashboard;
-    Telemetry dashboardTelemetry;
+//    FtcDashboard dashboard;
+//    Telemetry dashboardTelemetry;
 
     List<LynxModule> allHubs;
 
@@ -96,8 +93,8 @@ public class MainTeleOp extends OpMode {
         manualRotation = false;
         resettingOrientation = false;
 
-        dashboard = FtcDashboard.getInstance();
-        dashboardTelemetry = dashboard.getTelemetry();
+//        dashboard = FtcDashboard.getInstance();
+//        dashboardTelemetry = dashboard.getTelemetry();
         timer = new ElapsedTime();
         intakeTimer = new ElapsedTime();
         fValue = 0.8;
@@ -105,6 +102,7 @@ public class MainTeleOp extends OpMode {
 
         firstFrame = true;
         flowerServoUp = true;
+        blue = true;
 
         allHubs = hardwareMap.getAll(LynxModule.class); // See GM0 for information on bulk reads: https://gm0.org/en/latest/docs/software/tutorials/bulk-reads.html
         for(LynxModule hub : allHubs){
@@ -175,8 +173,8 @@ public class MainTeleOp extends OpMode {
         // Calculate the RPM (experts debate the level of accuracy, but Sun Tzu told it's spot on soooooo)
         double robotVelocity = (deltaEncoder / 8192) / (elapsedTime / 60);
 
-        dashboardTelemetry.addData("deltaEncoder", deltaEncoder);
-        dashboardTelemetry.addData("robotVelocity", robotVelocity);
+//        dashboardTelemetry.addData("deltaEncoder", deltaEncoder);
+//        dashboardTelemetry.addData("robotVelocity", robotVelocity);
 
         // Summation of previous RPMs
         double tot = 0;
@@ -187,7 +185,7 @@ public class MainTeleOp extends OpMode {
             tot += prevVelocity[i];
         }
 
-        dashboardTelemetry.addData("tot", tot);
+//        dashboardTelemetry.addData("tot", tot);
 
         // Divide avg by the length of the array less one
         double avg = tot / (prevVelocity.length - 1);
@@ -218,7 +216,7 @@ public class MainTeleOp extends OpMode {
             }
         }
 
-        dashboardTelemetry.addData("posservoyesmeyes", robot.flowerServo.getPosition());
+//        dashboardTelemetry.addData("posservoyesmeyes", robot.flowerServo.getPosition());
 
         // Temporary code for dealing with voltage compensations
         if(gamepad1.aWasPressed()) {
@@ -228,6 +226,10 @@ public class MainTeleOp extends OpMode {
         if(gamepad1.bWasPressed()) {
             fValue -= 0.005;
             launchingPIDF.setFeedforward(fValue);
+        }
+
+        if(gamepad1.dpadUpWasPressed()){
+            blue = !blue;
         }
 
         // CODE FOR LAUNCHING
@@ -256,10 +258,17 @@ public class MainTeleOp extends OpMode {
 //                        firstFrame = false;
 //                        target = Math.toRadians(detection.ftcPose.bearing) + heading;
                     } else {
-                        gamepad1.rumble(200);
-                        firstFrame = false;
                         AprilTagClusterDetection clusterDetection = (AprilTagClusterDetection) detection;
-                        target = Math.toRadians(clusterDetection.ftcPose.bearing) + heading;
+
+                        if((clusterDetection.metadata.name.equals("BLUE SCORING") || clusterDetection.metadata.name.equals("BLUE AUDIENCE")) && blue){
+                            gamepad1.rumble(200);
+                            firstFrame = false;
+                            target = Math.toRadians(clusterDetection.ftcPose.bearing) + heading;
+                        } else if((clusterDetection.metadata.name.equals("RED SCORING") || clusterDetection.metadata.name.equals("RED AUDIENCE")) && !blue) {
+                            gamepad1.rumble(200);
+                            firstFrame = false;
+                            target = Math.toRadians(clusterDetection.ftcPose.bearing) + heading;
+                        }
                     }
                 }
             }
@@ -302,7 +311,7 @@ public class MainTeleOp extends OpMode {
         robot.BL.setPower(ly + lx - rightStickX - pidPower);
         robot.BR.setPower(ly - lx + rightStickX + pidPower);
 
-        dashboardTelemetry.addData("avg", avg);
+//        dashboardTelemetry.addData("avg", avg);
 
         // Handles intaking
         if(gamepad1.right_bumper) {
@@ -314,14 +323,14 @@ public class MainTeleOp extends OpMode {
 
         // Set the power of the intake motor
         robot.intakeMotor.setPower(intakePower);
-        dashboardTelemetry.addData("Motor Current", robot.launchingMotor.getCurrent(CurrentUnit.AMPS));
+//        dashboardTelemetry.addData("Motor Current", robot.launchingMotor.getCurrent(CurrentUnit.AMPS));
 
         // Store previous values for use in change calculations
         previousRotation = heading;
         previousLaunchingPosition = robot.launchingMotor.getCurrentPosition();
 
         // Push all telemetry to dashboard
-        dashboardTelemetry.update();
+//        dashboardTelemetry.update();
 
     }
 

@@ -36,12 +36,12 @@ public class MainAuto extends OpMode {
     /////////////////
     /// POSITIONS ///
     /////////////////
-    private final Pose startPose = poseFactory.of(55, 9, 90);
-    private final Pose shootingPose = poseFactory.of(28, 28, 43);
-    private final Pose intake1 = poseFactory.of(60, 19.1, 270);
-    private final Pose intake2 = poseFactory.of(60, 14, 270);
-    private final Pose controlPoseIntake1 = poseFactory.of(60, 50, 0); // Control point for some curves
-    private final Pose finalPosition = poseFactory.of(11, 98.13, 0);
+    private final Pose startPose = poseFactory.of(56, 9, 90);
+    private final Pose shootingPose = poseFactory.of(15, 23, 31);
+    private final Pose intake1 = poseFactory.of(58.5, 19.1, 270);
+    private final Pose intake2 = poseFactory.of(58.5, 14, 270);
+    private final Pose controlPoseIntake1 = poseFactory.of(61, 50, 270); // Control point for some curves
+    private final Pose finalPosition = poseFactory.of(12, 98.13, 0);
 
     ///////////////////////////////////////
     /// MISCELLANEOUS CONTROL VARIABLES ///
@@ -67,7 +67,11 @@ public class MainAuto extends OpMode {
         return line(startPose, shootingPose).linear(startPose, shootingPose);
     }
     private Path intake1Path(){
-        return curve(shootingPose, controlPoseIntake1, intake1).tangent();
+        return curve(shootingPose, controlPoseIntake1, intake1).heading(
+                Interpolator.piecewise()
+                        .until(0.5, Interpolator.linear(shootingPose, controlPoseIntake1))
+                        .until(1, Interpolator.constant(controlPoseIntake1))
+        );
     }
     private Path intake2Path(){
         return curve(shootingPose, controlPoseIntake1, intake2).tangent();
@@ -85,7 +89,7 @@ public class MainAuto extends OpMode {
     private Path intake2ToShoot(){
         return curve(intake2, controlPoseIntake1, shootingPose).heading(
                 Interpolator.piecewise()
-                        .until(0.3, Interpolator.constant(intake1))
+                        .until(0.5, Interpolator.constant(intake1))
                         .until(1, Interpolator.linear(intake2, shootingPose))
         );
     }
@@ -121,10 +125,10 @@ public class MainAuto extends OpMode {
                 intakeOff,
                 follow(follower, intakeToShoot()),
                 shootingRoutine,
-                intakeOn,
-                follow(follower, intake2Path()),
-                follow(follower, intake2ToShoot()),
-                shootingRoutine,
+//                intakeOn,
+//                follow(follower, intake2Path()),
+//                follow(follower, intake2ToShoot()),
+//                shootingRoutine,
                 follow(follower, shootToFinal())
         );
     }
@@ -140,16 +144,16 @@ public class MainAuto extends OpMode {
     /// Stores previous velocities
     double[] prevVelocity = new double[30];
     /// FTC Dashboard
-    FtcDashboard dashboard;
-    Telemetry dashboardTelemetry;
+//    FtcDashboard dashboard;
+//    Telemetry dashboardTelemetry;
 
     @Override
     public void init() {
         Scheduler.reset(); // IVY scheduler
 
         // FTC Dashboard
-        dashboard = FtcDashboard.getInstance();
-        dashboardTelemetry = dashboard.getTelemetry();
+//        dashboard = FtcDashboard.getInstance();
+//        dashboardTelemetry = dashboard.getTelemetry();
 
         // Pedropathing Follower
         follower = Constants.create(hardwareMap);
@@ -176,7 +180,7 @@ public class MainAuto extends OpMode {
     public void start() {
         voltage = voltageSensor.getVoltage(); // Store initial voltage value
         // TODO: tune this PIDF loop!
-        launchingPIDF.setFeedforward(1.9 - voltage / 12.8); // Simple equation to properly adjust feedforward value to taste
+        launchingPIDF.setFeedforward(1.85 - voltage / 12.8); // Simple equation to properly adjust feedforward value to taste
         schedule(autoRoutine()); // Schedule the full routine
     }
 
@@ -203,7 +207,7 @@ public class MainAuto extends OpMode {
 //
 //        dashboardTelemetry.addData("state", Scheduler.isScheduled(shootingRoutine));
 
-        dashboardTelemetry.update();
+//        dashboardTelemetry.update();
 
     }
 
@@ -242,7 +246,7 @@ public class MainAuto extends OpMode {
         }
         telemetry.addData("Avg", avg);
 
-        dashboardTelemetry.addData("Avg",  avg);
+//        dashboardTelemetry.addData("Avg",  avg);
 
         // summation of the deviation from the average RPMs
         double deviation = 0;
@@ -251,7 +255,7 @@ public class MainAuto extends OpMode {
         }
 
         // If the avg is high enough, shoot
-        if(Math.abs(avg - 2400) < 50){
+        if(Math.abs(avg - 2390) < 50){
             if(!timeStart){
                 timer2.reset();
                 timeStart = true;
